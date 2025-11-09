@@ -41,6 +41,7 @@ class AddLocationActivity: AppCompatActivity() {
 
 
         btnSave.setOnClickListener {
+            // Get the values from the EditText fields
             foundAddress = etAddress.text.toString()
             foundLatitude = etLatitude.text.toString().toDoubleOrNull() ?: 0.0
             foundLongitude = etLongitude.text.toString().toDoubleOrNull() ?: 0.0
@@ -50,6 +51,7 @@ class AddLocationActivity: AppCompatActivity() {
                 return@setOnClickListener
 
         }
+            //create locatin object and send it to dbHelper for insertion
             val location = Location(0, foundAddress, foundLatitude, foundLongitude)
             dbHelper.insertLocation(location)
             Toast.makeText(this, "Location added", Toast.LENGTH_SHORT).show()
