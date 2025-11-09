@@ -33,7 +33,7 @@
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyBzBx-PRV5SMrascE-Rk0_ILDXEmv8yqHs" />
+            android:value="Insert-Google-Maps-API-Key-Here" />
     </application>
 
 </manifest>
