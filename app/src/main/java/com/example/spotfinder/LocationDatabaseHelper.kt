@@ -7,16 +7,16 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import androidx.core.database.sqlite.transaction
 
 //inherits SQLiteOpenHelper and sends it context, database name and version
 class LocationDatabaseHelper(private val context: Context) : SQLiteOpenHelper(context,
     DATABASE_NAME, null, DATABASE_VERSION)
             {
 
+                //static object of the class
                 companion object {
                     private const val DATABASE_NAME = "locations.db"
-                    private const val DATABASE_VERSION = 1
+                    private const val DATABASE_VERSION = 2
                     private const val TABLE_NAME = "Locations"
                     private const val COLUMN_ID = "id"
                     private const val COLUMN_ADDRESS = "address"
@@ -51,6 +51,8 @@ class LocationDatabaseHelper(private val context: Context) : SQLiteOpenHelper(co
                     onCreate(db)
                 }
 
+
+                //inputs data from csv file (locations_data.csv) into database
                 private fun populateDatabaseFromCsv(db: SQLiteDatabase?) {
                     // We use a transaction to make the bulk insert faster and safer.
                     db?.beginTransaction()
@@ -58,6 +60,7 @@ class LocationDatabaseHelper(private val context: Context) : SQLiteOpenHelper(co
                         val inputStream = context.resources.openRawResource(R.raw.locations_data)
                         val reader = BufferedReader(InputStreamReader(inputStream))
 
+                        //splits the strings into tokens with by ','
                         reader.forEachLine { line ->
                             val tokens = line.split(',')
                             // Ensure the line has the correct number of columns
@@ -65,7 +68,7 @@ class LocationDatabaseHelper(private val context: Context) : SQLiteOpenHelper(co
                                 val address = tokens[0].trim()
                                 val latitude = tokens[1].trim().toDoubleOrNull()
                                 val longitude = tokens[2].trim().toDoubleOrNull()
-
+                                //maps tokens to the columns in the table and inserts using content values
                                 if (latitude != null && longitude != null) {
                                     val values = ContentValues().apply {
                                         put(COLUMN_ADDRESS, address)
@@ -86,24 +89,45 @@ class LocationDatabaseHelper(private val context: Context) : SQLiteOpenHelper(co
                     }
                 }
 
-
+                //opens writeable database object and uses content values to insert new row
                 fun insertLocation(
                     location: Location
                 ){
-                    val db = writableDatabase
-                    val address = location.address
-                    val latitude = location.latitude
-                    val longitude = location.longitude
-                    db.execSQL("INSERT INTO Locations (address, latitude, longitude) VALUES (?, ?, ?)",
-                        arrayOf(address, latitude.toString(), longitude.toString()))
+                    val db = this.writableDatabase
+                    val values = ContentValues().apply {
+                        put(COLUMN_ADDRESS, location.address)
+                        put(COLUMN_LATITUDE, location.latitude)
+                        put(COLUMN_LONGITUDE, location.longitude)
+                    }
+                    db.insert(TABLE_NAME, null, values)
                 }
 
-                fun deleteLocation(
-location: Location){
-                    val db = writableDatabase
-                    val id = location.id
-                    db.execSQL("DELETE FROM Locations WHERE id = ?", arrayOf(id))
+                fun deleteLocation(location: Location){
+                    val db = this.writableDatabase
+                    val whereClause = "$COLUMN_ID = ?"
+                    val whereArgs = arrayOf(location.id.toString())
+                    db.delete(TABLE_NAME, whereClause, whereArgs)
                 }
+
+                fun updateLocation(location: Location): Int {
+                    val db = this.writableDatabase
+                    val values = ContentValues().apply {
+                        put(COLUMN_ADDRESS, location.address)
+                        put(COLUMN_LATITUDE, location.latitude)
+                        put(COLUMN_LONGITUDE, location.longitude)
+                    }
+
+                    // Updating a row is done by specifying the table, the new values,
+                    // and a "where" clause to identify the specific row to update.
+                    //use the location's ID to find the correct row.
+                    val whereClause = "$COLUMN_ID = ?"
+                    val whereArgs = arrayOf(location.id.toString())
+
+                    // The 'update' method returns the number of rows affected.
+                    return db.update(TABLE_NAME, values, whereClause, whereArgs)
+                }
+
+
                 fun getSearchedLocation(
                     address: String
                 ) : Location? {
@@ -137,13 +161,5 @@ location: Location){
 
                     }
 
-                fun isTableEmpty(): Boolean {
-                    val db = readableDatabase
-                    val cursor = db.rawQuery("SELECT EXISTS (SELECT 1 FROM Locations LIMIT 1)", null)
-                    cursor.moveToFirst()
-                    val result = cursor.getInt(0) == 0 // 0 means empty, 1 means not empty
-                    cursor.close()
-                    return result
-                }
                 }
 

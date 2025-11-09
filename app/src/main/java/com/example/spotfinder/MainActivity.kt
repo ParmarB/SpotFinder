@@ -1,6 +1,7 @@
 package com.example.spotfinder
 
 import Location
+import android.content.Intent
 import android.location.Geocoder
 import android.os.Bundle
 import android.widget.Button
@@ -22,11 +23,12 @@ import java.util.Locale
 class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
     lateinit var dbHelper: LocationDatabaseHelper
-      lateinit var latitude: String
+    lateinit var latitude: String
     lateinit var longitude: String
     lateinit var searchbtn: Button
     lateinit var etAddress: EditText
-    lateinit var tvLatLng: TextView
+    lateinit var storedtvLatLng: TextView
+    lateinit var onlinetvLatLng: TextView
     lateinit var deletebtn: Button
     lateinit var updatebtn: Button
     lateinit var addbtn: Button
@@ -40,45 +42,58 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
 
         dbHelper = LocationDatabaseHelper(this)
 
-       // dbHelper.insertLocation(Location(0, "123 Main St",37.7749,-122.4194))
 
 
 
         //assign views
         searchbtn = findViewById(R.id.btn_Search)
         etAddress = findViewById(R.id.et_Address)
-        tvLatLng = findViewById(R.id.tv_LatLng)
+        storedtvLatLng = findViewById(R.id.tv_storedLatLng)
+        onlinetvLatLng = findViewById(R.id.tv_onlineLatLng)
         deletebtn = findViewById(R.id.btn_Delete)
         updatebtn = findViewById(R.id.btn_Update)
         addbtn = findViewById(R.id.btn_Add)
-
         val mapFragment = supportFragmentManager.findFragmentById(R.id.map) as SupportMapFragment
         mapFragment.getMapAsync(this)
 
 
 
 
+        //Search button logic
         searchbtn.setOnClickListener {
-          val  addressToSearch = etAddress.text.toString()
+            val addressToSearch = etAddress.text.toString()
 
             if (addressToSearch.isBlank()) {
                 Toast.makeText(this, "Please enter an address to search", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            searchAddressOnline(addressToSearch)
-             val foundLocation = dbHelper.getSearchedLocation(addressToSearch)
+
+            storedtvLatLng.text = "" // Clear previous results
+            onlinetvLatLng.text = ""
+            mMap.clear()
+
+            val foundLocation = dbHelper.getSearchedLocation(addressToSearch)
 
             if (foundLocation != null) {
                 // Success: Update the UI with the found data
                 latitude = foundLocation.latitude.toString()
                 longitude = foundLocation.longitude.toString()
-                tvLatLng.text = "Latitude: $latitude, Longitude: $longitude"
+                storedtvLatLng.text = "Stored Latitude: $latitude, Longitude: $longitude"
                 Toast.makeText(this, "Location found!", Toast.LENGTH_SHORT).show()
                 searchAddressOnline(addressToSearch)
             } else {
                 // Failure: Clear the text and inform the user
-                tvLatLng.text = "" // Clear previous results
-                Toast.makeText(this, "'$addressToSearch' not found in the database", Toast.LENGTH_SHORT).show()
+                storedtvLatLng.text = "" // Clear previous results
+                onlinetvLatLng.text = ""
+                mMap.clear()
+                Toast.makeText(
+                    this,
+                    "'$addressToSearch' not found in the database",
+                    Toast.LENGTH_SHORT
+                ).show()
+                //show default location
+                val defaultLocation = LatLng(43.94580, -78.89672)
+                mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(defaultLocation, 14f))
             }
 
         }
@@ -96,14 +111,50 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                 dbHelper.deleteLocation(locationToDelete)
                 Toast.makeText(this, "$addressToDelete Location deleted", Toast.LENGTH_SHORT).show()
                 etAddress.text.clear()
-                tvLatLng.text = ""
+                storedtvLatLng.text = ""
             } else {
                 Toast.makeText(
                     this,
                     "$addressToDelete not found in the database",
                     Toast.LENGTH_SHORT
                 ).show()
+
             }
+
+        }
+
+    //add button logic sends user to AddLocationActivity
+        addbtn.setOnClickListener {
+            val context = this
+            val intent = Intent(context, AddLocationActivity::class.java)
+            startActivity(intent)
+
+        }
+
+    //update button logic, sends Location object to EditLocationActivity
+        updatebtn.setOnClickListener {
+            val addressToSearch = etAddress.text.toString()
+
+            if (addressToSearch.isBlank()) {
+                Toast.makeText(this, "Please enter an address to search", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            // Get the full location object from the database
+            val foundLocation = dbHelper.getSearchedLocation(addressToSearch)
+
+            if (foundLocation == null) {
+                Toast.makeText(this, "Location not found in database", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+
+            // Pass the entire 'foundLocation' object using putExtra
+            val intent = Intent(this, EditLocationActivity::class.java).apply {
+                putExtra("location_to_edit", foundLocation) // The object itself is the extra
+            }
+            startActivity(intent)
+
 
         }
     }
@@ -136,10 +187,10 @@ class MainActivity : AppCompatActivity(), OnMapReadyCallback {
                         mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, 15f))
 
                         // Update TextView with latitude and longitude
-                        tvLatLng.text = "Latitude: ${location.latitude}, Longitude: ${location.longitude}"
+                        onlinetvLatLng.text = "Online Latitude: ${location.latitude}, Longitude: ${location.longitude}"
 
                     } else {
-                        tvLatLng.text = ""
+                        onlinetvLatLng.text = ""
                         Toast.makeText(this, "Address not found", Toast.LENGTH_SHORT).show()
                     }
                 }

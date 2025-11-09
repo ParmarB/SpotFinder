@@ -38,7 +38,7 @@
         android:padding="8dp">
 
         <TextView
-            android:id="@+id/tv_LatLng"
+            android:id="@+id/tv_storedLatLng"
             android:layout_width="392dp"
             android:layout_height="wrap_content"
             android:gravity="center"
@@ -46,6 +46,17 @@
             android:paddingBottom="4dp"
             android:text="Latitude / Longitude"
             android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tv_onlineLatLng"
+            android:layout_width="392dp"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:text="Latitude / Longitude"
+            android:textSize="16sp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -21,6 +21,16 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".AddLocationActivity"
+            android:exported="false">
+        </activity>
+
+        <activity
+            android:name=".EditLocationActivity"
+            android:exported="false">
+        </activity>
+
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="AIzaSyBzBx-PRV5SMrascE-Rk0_ILDXEmv8yqHs" />
